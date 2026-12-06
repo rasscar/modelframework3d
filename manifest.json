@@ -1,0 +1,130 @@
+{
+  "version": "0.1.0",
+  "presets": [
+    "preset_bar_chart_default",
+    "preset_layered_stack_default",
+    "preset_network_graph_default",
+    "preset_typography_hero",
+    "preset_tiktok_ar_headgear",
+    "preset_tiktok_world_object"
+  ],
+  "implemented": {
+    "objects": [
+      "bar_chart_3d",
+      "pie_donut_ring",
+      "line_ribbon_3d",
+      "scatter_cloud_3d",
+      "globe_network",
+      "node_edge_graph",
+      "layered_stack",
+      "timeline_track",
+      "funnel_pyramid",
+      "extruded_3d_text",
+      "floating_glass_cards",
+      "device_mockup",
+      "grid_floor_horizon",
+      "particle_field",
+      "geometric_cluster"
+    ]
+  },
+  "catalog": {
+    "object_3d": [
+      "bar_chart_3d",
+      "pie_donut_ring",
+      "line_ribbon_3d",
+      "scatter_cloud_3d",
+      "globe_network",
+      "node_edge_graph",
+      "layered_stack",
+      "timeline_track",
+      "funnel_pyramid",
+      "extruded_3d_text",
+      "floating_glass_cards",
+      "device_mockup",
+      "grid_floor_horizon",
+      "particle_field",
+      "geometric_cluster"
+    ],
+    "animation": {
+      "entrance": [
+        "scale_pop_elastic",
+        "grow_extrude",
+        "fade_slide_up",
+        "wireframe_to_solid",
+        "slice_unfold",
+        "stagger_cascade"
+      ],
+      "idle": [
+        "none",
+        "gentle_float",
+        "slow_turntable",
+        "pulse_glow",
+        "wave_ripple"
+      ],
+      "emphasis": [
+        "none",
+        "focus_elevate",
+        "shake_alert",
+        "color_shift_alert"
+      ],
+      "exit": [
+        "none",
+        "shrink_implode",
+        "scatter_dissolve"
+      ]
+    },
+    "movement": {
+      "camera_rig": [
+        "static_hero",
+        "orbit_360_smooth",
+        "dolly_push_in",
+        "dolly_pull_out",
+        "pan_lateral_track",
+        "crane_top_to_eye",
+        "target_hop_focus"
+      ],
+      "object_path": [
+        "none",
+        "linear_conveyor",
+        "spline_follow",
+        "orbital_ring",
+        "magnetic_assemble",
+        "explode_view"
+      ]
+    },
+    "environment": {
+      "mood_preset": [
+        "clean_studio_white",
+        "neon_cyber_studio",
+        "golden_hour_warm",
+        "dark_luxury_emerald",
+        "pastel_ar_soft",
+        "transparent_void"
+      ],
+      "lighting_rig": [
+        "three_point_dramatic",
+        "rim_light_hero",
+        "flat_ar_face_friendly",
+        "top_down_spotlight"
+      ]
+    },
+    "platforms": [
+      "raw_video_mp4",
+      "transparent_overlay_webm",
+      "game_engine_glb",
+      "tiktok_effect_house"
+    ],
+    "render_modes": [
+      "preview_viewport_scrub",
+      "preview_draft_proxy",
+      "debug_wireframe_bounds",
+      "production_capture_bake"
+    ],
+    "palettes": [
+      "emerald-gold",
+      "cyber-slate",
+      "arctic-minimal",
+      "sunset-coral"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "scene_id": "arsitektur-server-01",
+  "extends": "preset_layered_stack_default",
+  "duration_sec": 6,
+  "composition": {
+    "object_3d": {
+      "type": "layered_stack",
+      "palette": "emerald-gold",
+      "data": {
+        "layers": [
+          "Frontend UI",
+          "API Gateway",
+          "PostgreSQL DB"
+        ]
+      }
+    },
+    "animation": {
+      "entrance": "stagger_cascade",
+      "idle": "gentle_float",
+      "emphasis": {
+        "type": "focus_elevate",
+        "target_index": 2
+      }
+    },
+    "movement": {
+      "camera_rig": "crane_top_to_eye",
+      "object_path": "explode_view"
+    }
+  }
+}

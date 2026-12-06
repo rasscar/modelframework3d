@@ -1,0 +1,62 @@
+{
+  "scene_id": "global-network-showcase-01",
+  "target_platform": "raw_video_mp4",
+  "duration_sec": 6,
+  "fps": 30,
+  "render_mode": "preview_viewport_scrub",
+  "composition": {
+    "environment": {
+      "mood_preset": "neon_cyber_studio",
+      "lighting_rig": "rim_light_hero",
+      "hdri_reflection": "cyber_neon_grid",
+      "fog": {
+        "enabled": true,
+        "color": "#050816",
+        "density": 0.03
+      }
+    },
+    "optics": {
+      "focal_length_mm": 40,
+      "f_number": 2.8,
+      "shutter_angle_deg": 180,
+      "dof_enabled": false,
+      "bloom_intensity": 0.35,
+      "vignette_intensity": 0.25,
+      "auto_frame": true
+    },
+    "object_3d": {
+      "id": "primary-globe",
+      "type": "globe_network",
+      "palette": "cyber-slate",
+      "material_pbr": {
+        "metalness": 0.55,
+        "roughness": 0.25,
+        "emissive_intensity": 0.2
+      }
+    },
+    "additional_objects": [
+      {
+        "id": "horizon-grid",
+        "type": "grid_floor_horizon",
+        "palette": "cyber-slate"
+      },
+      {
+        "id": "ambient-particles",
+        "type": "particle_field",
+        "palette": "cyber-slate",
+        "data": { "count": 42 }
+      }
+    ],
+    "animation": {
+      "entrance": "scale_pop_elastic",
+      "idle": "gentle_float",
+      "exit": "none",
+      "stagger_delay_sec": 0.1
+    },
+    "movement": {
+      "camera_rig": "orbit_360_smooth",
+      "object_path": "none",
+      "intensity": 0.45
+    }
+  }
+}

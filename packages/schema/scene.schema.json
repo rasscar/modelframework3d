@@ -1,0 +1,278 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://motion-engine.local/schemas/scene.schema.json",
+  "title": "Composable3DSceneConfig",
+  "description": "Skema deklaratif v2 untuk Composable 3D Motion Engine: mendukung Environment, Multi-Object, Animation, Movement, Optics, Delta Revision, dan Export Config.",
+  "type": "object",
+  "required": [
+    "scene_id",
+    "composition"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "objectLayer": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "bar_chart_3d",
+            "pie_donut_ring",
+            "line_ribbon_3d",
+            "scatter_cloud_3d",
+            "globe_network",
+            "node_edge_graph",
+            "layered_stack",
+            "timeline_track",
+            "funnel_pyramid",
+            "extruded_3d_text",
+            "floating_glass_cards",
+            "device_mockup",
+            "grid_floor_horizon",
+            "particle_field",
+            "geometric_cluster"
+          ]
+        },
+        "palette": {
+          "type": "string",
+          "enum": ["emerald-gold", "cyber-slate", "arctic-minimal", "sunset-coral"],
+          "default": "emerald-gold"
+        },
+        "material_pbr": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metalness": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.3 },
+            "roughness": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.4 },
+            "emissive_intensity": { "type": "number", "minimum": 0, "maximum": 5, "default": 0.0 }
+          }
+        },
+        "ar_anchor": {
+          "type": "string",
+          "enum": ["none", "head_center", "face_mesh", "hand_palm", "world_floor"],
+          "default": "none"
+        },
+        "position_offset": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "scale": { "type": "number", "minimum": 0.1, "maximum": 10 },
+        "data": { "type": "object", "additionalProperties": true }
+      }
+    }
+  },
+  "properties": {
+    "scene_id": {
+      "type": "string",
+      "description": "Identifier unik untuk scene ini (format kebab-case)."
+    },
+    "target_platform": {
+      "type": "string",
+      "enum": ["raw_video_mp4", "transparent_overlay_webm", "game_engine_glb", "tiktok_effect_house"],
+      "default": "raw_video_mp4"
+    },
+    "extends": {
+      "type": "string",
+      "description": "Opsional. ID preset dasar yang akan di-clone sebelum ditimpa oleh properti di dalam composition.",
+      "enum": [
+        "preset_bar_chart_default",
+        "preset_layered_stack_default",
+        "preset_network_graph_default",
+        "preset_typography_hero",
+        "preset_tiktok_ar_headgear",
+        "preset_tiktok_world_object"
+      ]
+    },
+    "duration_sec": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 60,
+      "default": 5
+    },
+    "fps": {
+      "type": "integer",
+      "enum": [15, 24, 30, 60],
+      "default": 30
+    },
+    "render_mode": {
+      "type": "string",
+      "enum": ["preview_viewport_scrub", "preview_draft_proxy", "debug_wireframe_bounds", "production_capture_bake"],
+      "default": "preview_viewport_scrub"
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "integer", "minimum": 1, "default": 1 },
+        "base_scene_id": { "type": "string" },
+        "feedback_intent": { "type": "string" },
+        "locked_layers": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["environment", "object_3d", "animation", "movement"] },
+          "uniqueItems": true
+        }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "required": ["object_3d", "animation", "movement"],
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mood_preset": {
+              "type": "string",
+              "enum": [
+                "clean_studio_white",
+                "neon_cyber_studio",
+                "golden_hour_warm",
+                "dark_luxury_emerald",
+                "pastel_ar_soft",
+                "transparent_void"
+              ],
+              "default": "dark_luxury_emerald"
+            },
+            "lighting_rig": {
+              "type": "string",
+              "enum": ["three_point_dramatic", "rim_light_hero", "flat_ar_face_friendly", "top_down_spotlight"],
+              "default": "three_point_dramatic"
+            },
+            "hdri_reflection": {
+              "type": "string",
+              "enum": ["none", "studio_softbox_01", "cyber_neon_grid", "outdoor_daylight"],
+              "default": "studio_softbox_01"
+            },
+            "fog": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean", "default": false },
+                "color": { "type": "string", "default": "#0b192c" },
+                "density": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.03 }
+              }
+            }
+          }
+        },
+        "optics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "focal_length_mm": { "type": "number", "minimum": 12, "maximum": 200, "default": 42 },
+            "f_number": { "type": "number", "minimum": 1.2, "maximum": 22, "default": 4.0 },
+            "shutter_angle_deg": { "type": "number", "minimum": 45, "maximum": 360, "default": 180 },
+            "dof_enabled": { "type": "boolean", "default": false },
+            "bloom_intensity": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.25 },
+            "vignette_intensity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.2 },
+            "auto_frame": { "type": "boolean", "default": true }
+          }
+        },
+        "object_3d": { "$ref": "#/definitions/objectLayer" },
+        "additional_objects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/objectLayer" }
+        },
+        "animation": {
+          "type": "object",
+          "required": ["entrance"],
+          "additionalProperties": false,
+          "properties": {
+            "entrance": {
+              "type": "string",
+              "enum": [
+                "scale_pop_elastic",
+                "grow_extrude",
+                "fade_slide_up",
+                "wireframe_to_solid",
+                "slice_unfold",
+                "stagger_cascade"
+              ],
+              "default": "fade_slide_up"
+            },
+            "idle": {
+              "type": "string",
+              "enum": ["none", "gentle_float", "slow_turntable", "pulse_glow", "wave_ripple"],
+              "default": "none"
+            },
+            "emphasis": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["none", "focus_elevate", "shake_alert", "color_shift_alert"],
+                  "default": "none"
+                },
+                "target_index": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "exit": {
+              "type": "string",
+              "enum": ["none", "shrink_implode", "scatter_dissolve"],
+              "default": "none"
+            },
+            "trigger_event": {
+              "type": "string",
+              "enum": ["on_timeline_start", "on_tap", "on_blink", "on_mouth_open", "on_head_nod"],
+              "default": "on_timeline_start"
+            },
+            "stagger_delay_sec": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.1 }
+          }
+        },
+        "movement": {
+          "type": "object",
+          "required": ["camera_rig"],
+          "additionalProperties": false,
+          "properties": {
+            "camera_rig": {
+              "type": "string",
+              "enum": [
+                "static_hero",
+                "orbit_360_smooth",
+                "dolly_push_in",
+                "dolly_pull_out",
+                "pan_lateral_track",
+                "crane_top_to_eye",
+                "target_hop_focus"
+              ],
+              "default": "static_hero"
+            },
+            "object_path": {
+              "type": "string",
+              "enum": [
+                "none",
+                "linear_conveyor",
+                "spline_follow",
+                "orbital_ring",
+                "magnetic_assemble",
+                "explode_view"
+              ],
+              "default": "none"
+            },
+            "intensity": { "type": "number", "minimum": 0.1, "maximum": 2.0, "default": 1.0 }
+          }
+        }
+      }
+    },
+    "export_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include_environment_bundle": { "type": "boolean", "default": true },
+        "bake_animations_to_clips": { "type": "boolean", "default": true },
+        "max_polygon_budget": { "type": "integer", "minimum": 1000, "default": 50000 },
+        "video_format": {
+          "type": "string",
+          "enum": ["mp4_h264", "webm_vp9_alpha", "mov_prores4444_alpha"],
+          "default": "mp4_h264"
+        }
+      }
+    }
+  }
+}
