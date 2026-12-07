@@ -1,0 +1,61 @@
+{
+  "scene_id": "compound_interest_coin_flip_mp4_01",
+  "target_platform": "raw_video_mp4",
+  "duration_sec": 6,
+  "fps": 30,
+  "render_mode": "preview_viewport_scrub",
+  "composition": {
+    "environment": {
+      "mood_preset": "golden_hour_warm",
+      "lighting_rig": "three_point_dramatic",
+      "hdri_reflection": "studio_softbox_01"
+    },
+    "optics": {
+      "focal_length_mm": 42,
+      "auto_frame": true
+    },
+    "object_3d": {
+      "id": "coin-stack-hero",
+      "type": "coin_stack",
+      "palette": "emerald-gold",
+      "position_offset": [-1.0, 0.05, 0],
+      "data": {
+        "count": 12,
+        "mode": "coin_flip_sequence"
+      }
+    },
+    "additional_objects": [
+      {
+        "id": "study-desk",
+        "type": "desk_wood",
+        "palette": "emerald-gold",
+        "position_offset": [0, 0, 0],
+        "data": {
+          "width": 5.6,
+          "depth": 2.8
+        }
+      },
+      {
+        "id": "callout-bubble",
+        "type": "speech_bubble_3d",
+        "palette": "emerald-gold",
+        "position_offset": [1.35, 0.25, 0],
+        "data": {
+          "text": "Koin Ajaib!",
+          "subtitle": "Rp500 -> Rp50.000"
+        }
+      }
+    ],
+    "animation": {
+      "entrance": "scale_pop_elastic",
+      "idle": "gentle_float",
+      "exit": "none",
+      "stagger_delay_sec": 0.08
+    },
+    "movement": {
+      "camera_rig": "dolly_push_in",
+      "object_path": "none",
+      "intensity": 0.65
+    }
+  }
+}

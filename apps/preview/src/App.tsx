@@ -10,10 +10,12 @@ import {
 import { resolveSceneConfig } from '../../../packages/engine/resolveScene';
 import { RenderModeId } from '../../../packages/schema/enums';
 import complexShowcase from '../../../scenes/complex-showcase.json';
+import compoundInterest from '../../../scenes/compound-interest-coin-flip.json';
 import demoScene from '../../../scenes/demo-scene.json';
 
 const SAMPLE_SCENES: Record<string, Record<string, unknown>> = {
   'demo-scene (Layered Stack)': demoScene,
+  'Compound Interest (Coin Flip)': compoundInterest,
   'complex-showcase (Multi-Object Globe)': complexShowcase,
   'Bar Chart 3D (Grow Extrude)': {
     scene_id: 'preview-bar-chart',
@@ -111,10 +113,10 @@ const SAMPLE_SEQUENCE = {
     },
     {
       shot_id: 'shot-2',
-      scene: demoScene,
+      scene: compoundInterest,
       transition: 'crossfade',
       transition_duration_sec: 0.5,
-      subtitle: 'Shot 2: Layered Architecture & Focus Elevate',
+      subtitle: 'Shot 2: Koin Ajaib — Compound Interest (Rp500 -> Rp50.000)',
     },
     {
       shot_id: 'shot-3',

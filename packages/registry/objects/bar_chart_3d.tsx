@@ -23,11 +23,20 @@ export const BarChart3D: React.FC<Object3DComponentProps> = ({
   wireframeDebug = false,
 }) => {
   const items = useMemo<BarItem[]>(() => {
-    const raw = composition.object_3d.data?.items;
-    if (Array.isArray(raw) && raw.length > 0) {
-      return raw.map((item: any, idx: number) => ({
+    const data = composition.object_3d.data;
+    const rawItems = data?.items;
+    if (Array.isArray(rawItems) && rawItems.length > 0) {
+      return rawItems.map((item: any, idx: number) => ({
         label: String(item?.label ?? `Item ${idx + 1}`),
         value: typeof item?.value === 'number' && Number.isFinite(item.value) ? Math.max(1, item.value) : 50,
+      }));
+    }
+    const rawValues = data?.values;
+    if (Array.isArray(rawValues) && rawValues.length > 0) {
+      const rawLabels = Array.isArray(data?.labels) ? data.labels : [];
+      return rawValues.map((val: unknown, idx: number) => ({
+        label: String(rawLabels[idx] ?? `Item ${idx + 1}`),
+        value: typeof val === 'number' && Number.isFinite(val) ? Math.max(1, val) : 50,
       }));
     }
     return DEFAULT_ITEMS;

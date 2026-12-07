@@ -12,6 +12,7 @@ import {
   countObjectTriangles,
 } from '../packages/engine/exporter/glbExporter';
 import { buildFfmpegTranscodeCommand } from '../packages/engine/exporter/videoRecorder';
+import { computeRestsOnOffsetY } from '../packages/engine/sceneLogicGraph';
 import { resolveSceneConfig } from '../packages/engine/resolveScene';
 import {
   CAMERA_RIGS,
@@ -46,6 +47,22 @@ function main() {
     validateSchema(rawComplex),
     `complex-showcase.json schema errors: ${ajv.errorsText(validateSchema.errors)}`
   );
+
+  const coinPath = path.resolve(process.cwd(), 'scenes/compound-interest-coin-flip.json');
+  const rawCoin = JSON.parse(fs.readFileSync(coinPath, 'utf-8')) as Record<string, unknown>;
+  assert.ok(
+    validateSchema(rawCoin),
+    `compound-interest-coin-flip.json schema errors: ${ajv.errorsText(validateSchema.errors)}`
+  );
+  const coinScene = resolveSceneConfig(rawCoin);
+  assert.equal(coinScene.composition.object_3d.type, 'coin_stack');
+  assert.equal(coinScene.composition.additional_objects?.length, 2);
+
+  // Box3 grounding snap check (GAP-06)
+  const deskMesh = new THREE.Mesh(new THREE.BoxGeometry(4, 0.2, 2));
+  const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.2, 16));
+  coinMesh.position.y = -0.5;
+  assert.ok(computeRestsOnOffsetY(coinMesh, deskMesh) > 0, 'RESTS_ON should lift coin onto desk');
 
   // 3. Verify Clone & Patch resolution & Multi-Object composition
   const demoScene = resolveSceneConfig(rawDemo);

@@ -24,7 +24,11 @@
       "device_mockup",
       "grid_floor_horizon",
       "particle_field",
-      "geometric_cluster"
+      "geometric_cluster",
+      "coin_stack",
+      "desk_wood",
+      "speech_bubble_3d",
+      "gltf_model"
     ]
   },
   "catalog": {
@@ -43,7 +47,11 @@
       "device_mockup",
       "grid_floor_horizon",
       "particle_field",
-      "geometric_cluster"
+      "geometric_cluster",
+      "coin_stack",
+      "desk_wood",
+      "speech_bubble_3d",
+      "gltf_model"
     ],
     "animation": {
       "entrance": [

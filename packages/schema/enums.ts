@@ -14,6 +14,10 @@ export const OBJECT_3D_IDS = [
   'grid_floor_horizon',
   'particle_field',
   'geometric_cluster',
+  'coin_stack',
+  'desk_wood',
+  'speech_bubble_3d',
+  'gltf_model',
 ] as const;
 
 export const ANIMATION_ENTRANCE_IDS = [
