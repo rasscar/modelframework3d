@@ -32,26 +32,31 @@ export function computeGroupBounds(root: THREE.Object3D | null): BoundingMetrics
 }
 
 /**
- * Adjusts camera distance radially along the rig's view ray so the entire
- * bounding box fits comfortably within the vertical and horizontal FOV.
+ * Adjusts camera distance proportionally along the rig's view ray so the entire
+ * bounding box fits comfortably within the vertical and horizontal FOV without
+ * cancelling dolly push-in / pull-out trajectories.
  */
 export function computeAutoFramedRig(
   rig: CameraRigState,
   bounds: BoundingMetrics | null,
   aspect = 16 / 9,
-  margin = 1.35
+  margin = 1.32
 ): CameraRigState {
   if (!bounds) return rig;
 
   const vFovRad = (rig.fovDeg * Math.PI) / 180;
   const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * Math.max(0.5, aspect));
 
-  const halfH = Math.max(0.8, bounds.size[1] / 2);
-  const halfW = Math.max(0.8, Math.max(bounds.size[0], bounds.size[2]) / 2);
+  const halfH = Math.max(1.0, bounds.size[1] / 2);
+  const halfW = Math.max(1.0, Math.max(bounds.size[0], bounds.size[2]) / 2);
 
   const distV = halfH / Math.tan(vFovRad / 2);
   const distH = halfW / Math.tan(hFovRad / 2);
   const requiredDist = Math.max(distV, distH) * margin;
+
+  // Scale relative to standard hero framing distance (7.2) so dolly moves remain smooth
+  const referenceHeroDist = 7.2;
+  const scaleFactor = Math.max(1.0, requiredDist / referenceHeroDist);
 
   const camPos = new THREE.Vector3(...rig.position);
   const lookAt = new THREE.Vector3(...rig.lookAt);
@@ -65,8 +70,7 @@ export function computeAutoFramedRig(
   const currentDist = Math.max(0.5, dir.length());
   dir.normalize();
 
-  // Only push camera back if object exceeds default framing; keep dolly push-in smooth
-  const finalDist = Math.max(currentDist, requiredDist);
+  const finalDist = currentDist * scaleFactor;
   const adjustedPos = targetCenter.clone().add(dir.multiplyScalar(finalDist));
 
   return {

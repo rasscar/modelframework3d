@@ -41,12 +41,65 @@ export const MaterialPbrSchema = z.object({
 
 export const OpticsConfigSchema = z.object({
   focal_length_mm: z.number().min(12).max(200).default(42),
+  focal_length_end_mm: z.number().min(12).max(200).optional(),
   f_number: z.number().min(1.2).max(22).default(4.0),
   shutter_angle_deg: z.number().min(45).max(360).default(180),
+  roll_deg: z.number().min(-45).max(45).default(0).optional(),
+  focus_target_id: z.string().optional(),
   dof_enabled: z.boolean().default(false),
   bloom_intensity: z.number().min(0).max(2).default(0.25),
   vignette_intensity: z.number().min(0).max(1).default(0.2),
   auto_frame: z.boolean().default(true),
+});
+
+export const AnimationConfigSchema = z.object({
+  entrance: z.enum(ANIMATION_ENTRANCE_IDS).default('fade_slide_up'),
+  idle: z.enum(ANIMATION_IDLE_IDS).default('none'),
+  emphasis: z
+    .object({
+      type: z.enum(ANIMATION_EMPHASIS_IDS).default('none'),
+      target_index: z.number().int().min(0).optional(),
+    })
+    .optional(),
+  exit: z.enum(ANIMATION_EXIT_IDS).default('none'),
+  trigger_event: z.enum(TRIGGER_EVENT_IDS).default('on_timeline_start').optional(),
+  stagger_delay_sec: z.number().min(0).max(2).default(0.1),
+});
+
+export const BehaviorConfigSchema = z.object({
+  billboard: z.boolean().optional(),
+  squash_stretch: z
+    .object({
+      enabled: z.boolean().default(true),
+      intensity: z.number().min(0).max(1).default(0.22),
+    })
+    .optional(),
+  gravity_bounce: z
+    .object({
+      enabled: z.boolean().default(true),
+      drop_height: z.number().min(0).max(20).default(2.0),
+      restitution: z.number().min(0).max(0.95).default(0.65),
+    })
+    .optional(),
+  arc_path: z
+    .object({
+      from: z.tuple([z.number(), z.number(), z.number()]),
+      control: z.tuple([z.number(), z.number(), z.number()]),
+      to: z.tuple([z.number(), z.number(), z.number()]),
+    })
+    .optional(),
+  follow_through: z
+    .object({
+      enabled: z.boolean().default(true),
+      amplitude: z.number().min(0).max(1).default(0.08),
+      damping: z.number().min(0.5).max(15).default(3.2),
+    })
+    .optional(),
+});
+
+export const TimeWindowSchema = z.object({
+  start_sec: z.number().min(0).default(0),
+  end_sec: z.number().min(0).optional(),
 });
 
 export const ObjectLayerSchema = z.object({
@@ -57,6 +110,10 @@ export const ObjectLayerSchema = z.object({
   ar_anchor: z.enum(AR_ANCHOR_IDS).default('none').optional(),
   position_offset: z.tuple([z.number(), z.number(), z.number()]).optional(),
   scale: z.number().min(0.1).max(10).optional(),
+  rests_on: z.string().optional(),
+  time_window: TimeWindowSchema.optional(),
+  animation: AnimationConfigSchema.partial().optional(),
+  behaviors: BehaviorConfigSchema.optional(),
   data: z.record(z.string(), z.any()).optional(),
 });
 
@@ -65,19 +122,7 @@ export const CompositionSchema = z.object({
   optics: OpticsConfigSchema.optional(),
   object_3d: ObjectLayerSchema,
   additional_objects: z.array(ObjectLayerSchema).optional(),
-  animation: z.object({
-    entrance: z.enum(ANIMATION_ENTRANCE_IDS).default('fade_slide_up'),
-    idle: z.enum(ANIMATION_IDLE_IDS).default('none'),
-    emphasis: z
-      .object({
-        type: z.enum(ANIMATION_EMPHASIS_IDS).default('none'),
-        target_index: z.number().int().min(0).optional(),
-      })
-      .optional(),
-    exit: z.enum(ANIMATION_EXIT_IDS).default('none'),
-    trigger_event: z.enum(TRIGGER_EVENT_IDS).default('on_timeline_start').optional(),
-    stagger_delay_sec: z.number().min(0).max(2).default(0.1),
-  }),
+  animation: AnimationConfigSchema,
   movement: z.object({
     camera_rig: z.enum(CAMERA_RIG_IDS).default('static_hero'),
     object_path: z.enum(OBJECT_PATH_IDS).default('none'),
@@ -147,6 +192,9 @@ export const SequenceConfigSchema = z.object({
 export type EnvironmentConfig = z.infer<typeof EnvironmentSchema>;
 export type MaterialPbrConfig = z.infer<typeof MaterialPbrSchema>;
 export type OpticsConfig = z.infer<typeof OpticsConfigSchema>;
+export type AnimationConfig = z.infer<typeof AnimationConfigSchema>;
+export type BehaviorConfig = z.infer<typeof BehaviorConfigSchema>;
+export type TimeWindowConfig = z.infer<typeof TimeWindowSchema>;
 export type ObjectLayerConfig = z.infer<typeof ObjectLayerSchema>;
 export type CompositionConfig = z.infer<typeof CompositionSchema>;
 export type SceneConfig = z.infer<typeof SceneConfigSchema>;

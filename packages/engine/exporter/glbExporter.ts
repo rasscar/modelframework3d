@@ -32,32 +32,77 @@ export function countObjectTriangles(root: THREE.Object3D): number {
 }
 
 /**
- * Bakes deterministic camera/group motion keyframes into a THREE.AnimationClip
+ * Bakes deterministic per-layer transform & behavior keyframes into a THREE.AnimationClip
  * so procedural timeline motion transfers into Game Engines / Effect House.
  */
 export function bakeProceduralMotionClip(
   sceneConfig: SceneConfig,
+  root?: THREE.Object3D,
   targetName = 'assembled_objects_root'
 ): THREE.AnimationClip {
   const totalFrames = Math.max(2, Math.round(sceneConfig.duration_sec * sceneConfig.fps));
   const step = Math.max(1, Math.floor(totalFrames / 24));
   const times: number[] = [];
-  const scaleValues: number[] = [];
   const rigFn = CAMERA_RIGS[sceneConfig.composition.movement.camera_rig] ?? CAMERA_RIGS.static_hero;
+
+  const layers = [
+    sceneConfig.composition.object_3d,
+    ...(sceneConfig.composition.additional_objects ?? []),
+  ];
+
+  // Collect named nodes from live root or declared layer names
+  const nodeNames = new Set<string>([targetName]);
+  for (const layer of layers) {
+    nodeNames.add(layer.id ?? layer.type);
+  }
+  if (root) {
+    root.traverse((obj) => {
+      if (obj.name) nodeNames.add(obj.name);
+    });
+  }
+
+  const posBuffers = new Map<string, number[]>();
+  const quatBuffers = new Map<string, number[]>();
+  const scaleBuffers = new Map<string, number[]>();
+
+  for (const name of nodeNames) {
+    posBuffers.set(name, []);
+    quatBuffers.set(name, []);
+    scaleBuffers.set(name, []);
+  }
 
   for (let f = 0; f <= totalFrames; f += step) {
     const t = computeTimelineState(f, sceneConfig.duration_sec, sceneConfig.fps);
     times.push(t.timeSec);
-    // Bake subtle uniform root settle/pulse metadata track for engine compatibility
     rigFn(t, sceneConfig.composition.movement.intensity);
-    const s = 1 + Math.sin(t.progress * Math.PI * 2) * 0.01;
-    scaleValues.push(s, s, s);
+
+    for (const name of nodeNames) {
+      const obj = root?.getObjectByName(name);
+      if (obj) {
+        posBuffers.get(name)!.push(obj.position.x, obj.position.y, obj.position.z);
+        quatBuffers
+          .get(name)!
+          .push(obj.quaternion.x, obj.quaternion.y, obj.quaternion.z, obj.quaternion.w);
+        scaleBuffers.get(name)!.push(obj.scale.x, obj.scale.y, obj.scale.z);
+      } else {
+        const s = 1 + Math.sin(t.progress * Math.PI * 2) * 0.01;
+        posBuffers.get(name)!.push(0, 0, 0);
+        quatBuffers.get(name)!.push(0, 0, 0, 1);
+        scaleBuffers.get(name)!.push(s, s, s);
+      }
+    }
   }
 
-  const scaleTrack = new THREE.VectorKeyframeTrack(`${targetName}.scale`, times, scaleValues);
-  return new THREE.AnimationClip(`${sceneConfig.scene_id}_motion`, sceneConfig.duration_sec, [
-    scaleTrack,
-  ]);
+  const tracks: THREE.KeyframeTrack[] = [];
+  for (const name of nodeNames) {
+    tracks.push(
+      new THREE.VectorKeyframeTrack(`${name}.position`, times, posBuffers.get(name)!),
+      new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, quatBuffers.get(name)!),
+      new THREE.VectorKeyframeTrack(`${name}.scale`, times, scaleBuffers.get(name)!)
+    );
+  }
+
+  return new THREE.AnimationClip(`${sceneConfig.scene_id}_motion`, sceneConfig.duration_sec, tracks);
 }
 
 /**
@@ -71,7 +116,7 @@ export async function exportObjectToGlb(
   const triangleCount = countObjectTriangles(root);
   const maxPolygonBudget = sceneConfig.export_config?.max_polygon_budget ?? 50000;
   const bakeAnimations = sceneConfig.export_config?.bake_animations_to_clips ?? true;
-  const animations = bakeAnimations ? [bakeProceduralMotionClip(sceneConfig)] : [];
+  const animations = bakeAnimations ? [bakeProceduralMotionClip(sceneConfig, root)] : [];
 
   const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
     exporter.parse(

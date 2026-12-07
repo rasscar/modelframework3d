@@ -18,7 +18,8 @@
       "id": "coin-stack-hero",
       "type": "coin_stack",
       "palette": "emerald-gold",
-      "position_offset": [-1.0, 0.05, 0],
+      "position_offset": [-1.0, 0, 0],
+      "rests_on": "study-desk",
       "data": {
         "count": 12,
         "mode": "coin_flip_sequence"
@@ -30,6 +31,10 @@
         "type": "desk_wood",
         "palette": "emerald-gold",
         "position_offset": [0, 0, 0],
+        "animation": {
+          "entrance": "fade_slide_up",
+          "idle": "none"
+        },
         "data": {
           "width": 5.6,
           "depth": 2.8
@@ -40,6 +45,17 @@
         "type": "speech_bubble_3d",
         "palette": "emerald-gold",
         "position_offset": [1.35, 0.25, 0],
+        "time_window": {
+          "start_sec": 1.2
+        },
+        "behaviors": {
+          "billboard": true,
+          "follow_through": {
+            "enabled": true,
+            "amplitude": 0.06,
+            "damping": 3.5
+          }
+        },
         "data": {
           "text": "Koin Ajaib!",
           "subtitle": "Rp500 -> Rp50.000"

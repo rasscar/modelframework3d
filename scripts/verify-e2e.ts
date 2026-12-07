@@ -5,7 +5,15 @@ import Ajv from 'ajv';
 import * as THREE from 'three';
 import { evaluateSequenceAtFrame } from '../packages/engine/Sequencer';
 import { computeTimelineState } from '../packages/engine/TimelineContext';
+import { computeAutoFramedRig } from '../packages/engine/autoFraming';
+import { evaluateDeterministicBehaviors } from '../packages/engine/behaviors';
 import { LockedLayerViolationError, applyDeltaRevision } from '../packages/engine/deltaRevision';
+import {
+  evaluateBounceY,
+  quadraticBezierVec3,
+  solveTwoBoneIK,
+  squashStretchScale,
+} from '../packages/engine/easing';
 import { buildEffectHouseManifest } from '../packages/engine/exporter/effectHouseAdapter';
 import {
   bakeProceduralMotionClip,
@@ -148,8 +156,33 @@ function main() {
   assert.equal(ehManifest.trigger_event, 'on_head_nod');
   assert.ok(buildFfmpegTranscodeCommand('in.webm', 'out.mp4', 'mp4_h264', 30).includes('libx264'));
 
+  // 8. Physics, IK, ECS behaviors, and stabilized auto-framing checks
+  const sq = squashStretchScale(1.5);
+  const volume = sq[0] * sq[1] * sq[2];
+  assert.ok(Math.abs(volume - 1.0) < 1e-6, 'squashStretchScale must preserve volume');
+
+  const bezMid = quadraticBezierVec3([0, 0, 0], [1, 2, 0], [2, 0, 0], 0.5);
+  assert.deepEqual(bezMid, [1, 1, 0]);
+  assert.ok(evaluateBounceY(0.1, 2.0, 0.65) < 2.0);
+
+  const ik = solveTwoBoneIK([0, 0, 0], [1.4, 0, 0], 1.0, 1.0, 1);
+  const endDist = Math.hypot(ik.endPos[0] - 1.4, ik.endPos[1], ik.endPos[2]);
+  assert.ok(endDist < 0.02, '2-bone IK should reach target accurately');
+
+  const beh = evaluateDeterministicBehaviors(tMidA, {
+    squash_stretch: { enabled: true, intensity: 0.2 },
+    gravity_bounce: { enabled: true, drop_height: 1.5, restitution: 0.6 },
+  });
+  assert.ok(beh.scale[1] > 0 && beh.position[1] >= 0);
+
+  // Stabilized auto-framing must preserve dolly push-in progress
+  const wideBounds = { center: [0, 1, 0] as [number, number, number], size: [8, 3, 2] as [number, number, number], radius: 4.5 };
+  const d0 = computeAutoFramedRig(CAMERA_RIGS.dolly_push_in(tStart, 1), wideBounds, 16 / 9);
+  const dEnd = computeAutoFramedRig(CAMERA_RIGS.dolly_push_in(tMidA, 1), wideBounds, 16 / 9);
+  assert.ok(d0.position[2] > dEnd.position[2], 'auto-framing must preserve dolly_push_in motion');
+
   console.log(
-    'E2E verification passed! 15/15 objects, Ajv schema v2, multi-object, sequencer, delta revision, and exporters validated.'
+    'E2E verification passed! 19/19 objects, Ajv schema v2, multi-object, sequencer, delta revision, physics/IK, auto-framing, and exporters validated.'
   );
 }
 

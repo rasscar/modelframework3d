@@ -6,9 +6,9 @@ Framework motion graphic 3D berbasis skema deklaratif (*Schema-Driven*) mengguna
 
 - **Arsitektur 4 Lapisan Terpisah:**
   - `environment`: `mood_preset`, `lighting_rig`, `hdri_reflection` (offline `<Lightformer>`), dan `fog`.
-  - `object_3d` (+ `additional_objects` untuk komposisi multi-objek): 15 komponen 3D siap pakai + `material_pbr` & `ar_anchor`.
-  - `animation`: `entrance`, `idle`, `emphasis`, `exit`, `trigger_event`, dan `stagger_delay_sec`.
-  - `movement`: `camera_rig` (7 mode) dan `object_path` (6 lintasan) + *Auto-Framing* kamera berbasis *bounding box*.
+  - `object_3d` (+ `additional_objects` untuk komposisi multi-objek): 19 komponen 3D siap pakai (`bar_chart_3d`, `coin_stack`, `desk_wood`, `speech_bubble_3d`, `gltf_model`, dll.) + `material_pbr`, `ar_anchor`, `rests_on` (*Box3 grounding*), `time_window`, dan `behaviors` ECS (`billboard`, `squash_stretch`, `gravity_bounce`, `arc_path`, `follow_through`).
+  - `animation`: `entrance`, `idle`, `emphasis`, `exit`, `trigger_event`, `stagger_delay_sec`, serta override animasi per-objek.
+  - `movement`: `camera_rig` (7 mode), `object_path` (6 lintasan), *Auto-Framing* kamera stabil, zoom optik (`focal_length_end_mm`), *Dutch roll* (`roll_deg`), dan *target tracking* (`focus_target_id`).
 - **Protokol Clone & Patch (`extends`):** Mewarisi preset dasar lalu menimpa hanya properti yang diubah.
 - **Multi-Scene Sequencer:** Merangkai beberapa shot dengan transisi `cut`/`crossfade` dan overlay `subtitle`.
 - **Delta Revision Guard:** Mengunci lapisan tertentu (`revision.locked_layers`) agar tidak berubah saat revisi bertahap.
@@ -21,8 +21,8 @@ Framework motion graphic 3D berbasis skema deklaratif (*Schema-Driven*) mengguna
 ```text
 ├── apps/preview/          # Web Preview Studio (Vite + React)
 ├── packages/
-│   ├── engine/            # SceneAssembler, Sequencer, TimelineContext, autoFraming, StudioEffects, deltaRevision, exporter/
-│   ├── registry/          # 15 objects, animations, movements, presets
+│   ├── engine/            # SceneAssembler, Sequencer, TimelineContext, behaviors, autoFraming, StudioEffects, sceneLogicGraph, deltaRevision, exporter/
+│   ├── registry/          # 19 objects, animations, movements, presets
 │   └── schema/            # enums.ts, types.ts (Zod), scene.schema.json (Draft-07)
 ├── scenes/                # Contoh konfigurasi scene JSON
 ├── scripts/               # build-manifest.ts & verify-e2e.ts

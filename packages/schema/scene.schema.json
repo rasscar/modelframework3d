@@ -66,6 +66,96 @@
           "maxItems": 3
         },
         "scale": { "type": "number", "minimum": 0.1, "maximum": 10 },
+        "rests_on": { "type": "string" },
+        "time_window": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start_sec": { "type": "number", "minimum": 0, "default": 0 },
+            "end_sec": { "type": "number", "minimum": 0 }
+          }
+        },
+        "animation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entrance": {
+              "type": "string",
+              "enum": [
+                "scale_pop_elastic",
+                "grow_extrude",
+                "fade_slide_up",
+                "wireframe_to_solid",
+                "slice_unfold",
+                "stagger_cascade"
+              ]
+            },
+            "idle": {
+              "type": "string",
+              "enum": ["none", "gentle_float", "slow_turntable", "pulse_glow", "wave_ripple"]
+            },
+            "emphasis": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["none", "focus_elevate", "shake_alert", "color_shift_alert"]
+                },
+                "target_index": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "exit": { "type": "string", "enum": ["none", "shrink_implode", "scatter_dissolve"] },
+            "trigger_event": {
+              "type": "string",
+              "enum": ["on_timeline_start", "on_tap", "on_blink", "on_mouth_open", "on_head_nod"]
+            },
+            "stagger_delay_sec": { "type": "number", "minimum": 0, "maximum": 2 }
+          }
+        },
+        "behaviors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "billboard": { "type": "boolean" },
+            "squash_stretch": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            },
+            "gravity_bounce": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "drop_height": { "type": "number", "minimum": 0, "maximum": 20 },
+                "restitution": { "type": "number", "minimum": 0, "maximum": 0.95 }
+              }
+            },
+            "arc_path": {
+              "type": "object",
+              "required": ["from", "control", "to"],
+              "additionalProperties": false,
+              "properties": {
+                "from": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                "control": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                "to": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+              }
+            },
+            "follow_through": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "amplitude": { "type": "number", "minimum": 0, "maximum": 1 },
+                "damping": { "type": "number", "minimum": 0.5, "maximum": 15 }
+              }
+            }
+          }
+        },
         "data": { "type": "object", "additionalProperties": true }
       }
     }
@@ -169,8 +259,11 @@
           "additionalProperties": false,
           "properties": {
             "focal_length_mm": { "type": "number", "minimum": 12, "maximum": 200, "default": 42 },
+            "focal_length_end_mm": { "type": "number", "minimum": 12, "maximum": 200 },
             "f_number": { "type": "number", "minimum": 1.2, "maximum": 22, "default": 4.0 },
             "shutter_angle_deg": { "type": "number", "minimum": 45, "maximum": 360, "default": 180 },
+            "roll_deg": { "type": "number", "minimum": -45, "maximum": 45, "default": 0 },
+            "focus_target_id": { "type": "string" },
             "dof_enabled": { "type": "boolean", "default": false },
             "bloom_intensity": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.25 },
             "vignette_intensity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.2 },

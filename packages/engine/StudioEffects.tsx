@@ -84,8 +84,8 @@ export const OpticalPostProcessing: React.FC<OpticalPostProcessingProps> = ({
 }) => {
   const { gl, scene, camera, size } = useThree();
 
-  const composer = useMemo(() => {
-    if (!enabled) return null;
+  const { composer, bokehPass } = useMemo(() => {
+    if (!enabled) return { composer: null, bokehPass: null as BokehPass | null };
 
     const comp = new EffectComposer(gl);
     comp.setSize(size.width, size.height);
@@ -102,10 +102,11 @@ export const OpticalPostProcessing: React.FC<OpticalPostProcessingProps> = ({
       comp.addPass(bloom);
     }
 
+    let bokeh: BokehPass | null = null;
     if (optics?.dof_enabled) {
       const fNum = optics.f_number ?? 4.0;
       const aperture = Math.min(0.0005, 0.0008 / Math.max(1.2, fNum));
-      const bokeh = new BokehPass(scene, camera, {
+      bokeh = new BokehPass(scene, camera, {
         focus: focusDistance,
         aperture,
         maxblur: 0.012,
@@ -121,7 +122,7 @@ export const OpticalPostProcessing: React.FC<OpticalPostProcessingProps> = ({
     }
 
     comp.addPass(new OutputPass());
-    return comp;
+    return { composer: comp, bokehPass: bokeh };
   }, [
     enabled,
     gl,
@@ -143,6 +144,10 @@ export const OpticalPostProcessing: React.FC<OpticalPostProcessingProps> = ({
   }, [composer]);
 
   useFrame(() => {
+    if (bokehPass) {
+      const dist = Math.max(1.0, camera.position.distanceTo(new THREE.Vector3(0, 0.8, 0)));
+      (bokehPass.uniforms as Record<string, THREE.IUniform>)['focus'].value = dist;
+    }
     if (composer) {
       composer.render();
     }

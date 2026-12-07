@@ -8,11 +8,14 @@ import {
 } from '../registry';
 import {
   ObjectLayerConfig,
+  OpticsConfig,
   SceneConfig,
   ScenePatchConfig,
 } from '../schema/types';
 import { TimelineState, computeTimelineState } from './TimelineContext';
-import { computeAutoFramedRig, computeGroupBounds } from './autoFraming';
+import { BoundingMetrics, computeAutoFramedRig, computeGroupBounds } from './autoFraming';
+import { BehaviorWrapper } from './behaviors';
+import { easeInOutCubic, focalLengthToVerticalFovDeg, lerp } from './easing';
 import { OfflineHdriEnvironment, OpticalPostProcessing } from './StudioEffects';
 import {
   LIGHTING_RIGS,
@@ -20,6 +23,7 @@ import {
   getPalette,
 } from './palettes';
 import { resolveSceneConfig } from './resolveScene';
+import { SpatialRelation, applySceneLogicGraph } from './sceneLogicGraph';
 
 export interface SceneExportHandle {
   scene: THREE.Scene;
@@ -43,43 +47,89 @@ export interface SceneAssemblerProps {
 }
 
 interface DeterministicCameraProps {
+  sceneId: string;
   timeline: TimelineState;
   cameraRigId: SceneConfig['composition']['movement']['camera_rig'];
   intensity: number;
-  autoFrame: boolean;
-  focalLengthMm?: number;
+  optics?: OpticsConfig;
   objectsGroupRef: React.RefObject<THREE.Group>;
   disabled: boolean;
 }
 
 const DeterministicCameraRig: React.FC<DeterministicCameraProps> = ({
+  sceneId,
   timeline,
   cameraRigId,
   intensity,
-  autoFrame,
-  focalLengthMm,
+  optics,
   objectsGroupRef,
   disabled,
 }) => {
   const { camera, size } = useThree();
   const rigFn = CAMERA_RIGS[cameraRigId] ?? CAMERA_RIGS.static_hero;
   const baseRig = rigFn(timeline, intensity);
+  const autoFrame = optics?.auto_frame ?? true;
+  const peakBoundsRef = useRef<BoundingMetrics | null>(null);
+
+  useEffect(() => {
+    peakBoundsRef.current = null;
+  }, [sceneId]);
 
   const applyCamera = () => {
     if (disabled) return;
     const aspect = size.height > 0 ? size.width / size.height : 16 / 9;
-    const bounds = autoFrame ? computeGroupBounds(objectsGroupRef.current) : null;
+
+    if (autoFrame) {
+      const liveBounds = computeGroupBounds(objectsGroupRef.current);
+      if (liveBounds) {
+        const prev = peakBoundsRef.current;
+        peakBoundsRef.current = prev
+          ? {
+              center: liveBounds.center,
+              size: [
+                Math.max(prev.size[0], liveBounds.size[0]),
+                Math.max(prev.size[1], liveBounds.size[1]),
+                Math.max(prev.size[2], liveBounds.size[2]),
+              ],
+              radius: Math.max(prev.radius, liveBounds.radius),
+            }
+          : liveBounds;
+      }
+    }
+
     const rigState = autoFrame
-      ? computeAutoFramedRig(baseRig, bounds, aspect)
+      ? computeAutoFramedRig(baseRig, peakBoundsRef.current, aspect)
       : baseRig;
 
+    // Optional target tracking by layer ID
+    let lookAtTarget = rigState.lookAt;
+    if (optics?.focus_target_id && objectsGroupRef.current) {
+      const targetObj = objectsGroupRef.current.getObjectByName(optics.focus_target_id);
+      if (targetObj) {
+        const targetBounds = computeGroupBounds(targetObj);
+        if (targetBounds) lookAtTarget = targetBounds.center;
+      }
+    }
+
+    // Optical focal length (with optional zoom interpolation)
+    const startFocal = optics?.focal_length_mm;
+    const endFocal = optics?.focal_length_end_mm;
+    const activeFocal =
+      typeof startFocal === 'number'
+        ? typeof endFocal === 'number'
+          ? lerp(startFocal, endFocal, easeInOutCubic(timeline.progress))
+          : startFocal
+        : undefined;
     const fov =
-      typeof focalLengthMm === 'number'
-        ? (2 * Math.atan(24 / (2 * Math.max(12, focalLengthMm))) * 180) / Math.PI
+      typeof activeFocal === 'number'
+        ? focalLengthToVerticalFovDeg(activeFocal, 24)
         : rigState.fovDeg;
 
     camera.position.set(...rigState.position);
-    camera.lookAt(...rigState.lookAt);
+    camera.lookAt(...lookAtTarget);
+    if (optics?.roll_deg) {
+      camera.rotateZ((optics.roll_deg * Math.PI) / 180);
+    }
     if (camera instanceof THREE.PerspectiveCamera) {
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
@@ -253,6 +303,41 @@ const StudioLightingAndBackdrop: React.FC<{
   );
 };
 
+const SpatialGroundingSolver: React.FC<{
+  objectsGroupRef: React.RefObject<THREE.Group>;
+  layers: ObjectLayerConfig[];
+}> = ({ objectsGroupRef, layers }) => {
+  const relations = useMemo<SpatialRelation[]>(() => {
+    const out: SpatialRelation[] = [];
+    for (const layer of layers) {
+      if (layer.rests_on) {
+        out.push({
+          subjectId: layer.id ?? layer.type,
+          relation: 'RESTS_ON',
+          targetId: layer.rests_on,
+          clearance: 0.005,
+        });
+      }
+    }
+    return out;
+  }, [layers]);
+
+  useFrame(() => {
+    if (relations.length === 0 || !objectsGroupRef.current) return;
+    for (const layer of layers) {
+      if (!layer.rests_on) continue;
+      const obj = objectsGroupRef.current.getObjectByName(layer.id ?? layer.type);
+      if (obj) {
+        obj.position.y = layer.position_offset?.[1] ?? 0;
+        obj.updateMatrixWorld(true);
+      }
+    }
+    applySceneLogicGraph(objectsGroupRef.current, relations);
+  });
+
+  return null;
+};
+
 const ObjectLayerRenderer: React.FC<{
   layer: ObjectLayerConfig;
   baseComposition: SceneConfig['composition'];
@@ -260,6 +345,22 @@ const ObjectLayerRenderer: React.FC<{
   wireframeDebug: boolean;
 }> = ({ layer, baseComposition, timeline, wireframeDebug }) => {
   const Renderer = getObject3DRenderer(layer.type);
+  const startSec = layer.time_window?.start_sec ?? 0;
+  const endSec = layer.time_window?.end_sec;
+
+  if (timeline.timeSec < startSec) return null;
+  if (endSec !== undefined && timeline.timeSec > endSec) return null;
+
+  const windowDur = Math.max(
+    0.1,
+    (endSec ?? timeline.durationSec) - startSec
+  );
+  const localFrame = Math.max(0, Math.round((timeline.timeSec - startSec) * timeline.fps));
+  const layerTimeline =
+    startSec > 0 || endSec !== undefined
+      ? computeTimelineState(localFrame, windowDur, timeline.fps)
+      : timeline;
+
   const palette = getPalette(layer.palette ?? baseComposition.object_3d.palette);
   const materialPbr = layer.material_pbr ??
     baseComposition.object_3d.material_pbr ?? {
@@ -271,22 +372,28 @@ const ObjectLayerRenderer: React.FC<{
   const layerComposition: SceneConfig['composition'] = {
     ...baseComposition,
     object_3d: layer,
+    animation: layer.animation
+      ? { ...baseComposition.animation, ...layer.animation }
+      : baseComposition.animation,
   };
 
   if (!Renderer) return null;
 
   return (
     <group
+      name={layer.id ?? layer.type}
       position={layer.position_offset ?? [0, 0, 0]}
       scale={layer.scale ?? 1}
     >
-      <Renderer
-        timeline={timeline}
-        composition={layerComposition}
-        palette={palette}
-        materialPbr={materialPbr}
-        wireframeDebug={wireframeDebug}
-      />
+      <BehaviorWrapper timeline={layerTimeline} behaviors={layer.behaviors}>
+        <Renderer
+          timeline={layerTimeline}
+          composition={layerComposition}
+          palette={palette}
+          materialPbr={materialPbr}
+          wireframeDebug={wireframeDebug}
+        />
+      </BehaviorWrapper>
     </group>
   );
 };
@@ -344,11 +451,11 @@ export const SceneAssembler: React.FC<SceneAssemblerProps> = ({
         <SceneHandleBridge objectsGroupRef={objectsGroupRef} onSceneReady={onSceneReady} />
 
         <DeterministicCameraRig
+          sceneId={resolved.scene_id}
           timeline={timeline}
           cameraRigId={resolved.composition.movement.camera_rig}
           intensity={resolved.composition.movement.intensity}
-          autoFrame={optics?.auto_frame ?? true}
-          focalLengthMm={optics?.focal_length_mm}
+          optics={optics}
           objectsGroupRef={objectsGroupRef}
           disabled={allowOrbitControls}
         />
@@ -368,6 +475,11 @@ export const SceneAssembler: React.FC<SceneAssemblerProps> = ({
             />
           ))}
         </group>
+
+        <SpatialGroundingSolver
+          objectsGroupRef={objectsGroupRef}
+          layers={objectLayers}
+        />
 
         <DebugGizmos
           enabled={wireframeDebug}

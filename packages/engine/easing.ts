@@ -85,3 +85,123 @@ export function focalLengthToVerticalFovDeg(
   const rad = 2 * Math.atan(sensorHeightMm / (2 * Math.max(1, focalLengthMm)));
   return (rad * 180) / Math.PI;
 }
+
+/**
+ * Volume-preserving Squash & Stretch scale vector (V = L * W * H = const).
+ * When factorY > 1 (stretch), X and Z narrow by 1 / sqrt(factorY);
+ * when factorY < 1 (squash), X and Z widen correspondingly.
+ */
+export function squashStretchScale(factorY: number): [number, number, number] {
+  const clampedY = Math.max(0.25, Math.min(3.0, factorY));
+  const radial = 1 / Math.sqrt(clampedY);
+  return [radial, clampedY, radial];
+}
+
+/**
+ * Quadratic Bezier arc interpolation: P(t) = (1-t)^2*P0 + 2(1-t)t*P1 + t^2*P2.
+ */
+export function quadraticBezierVec3(
+  p0: [number, number, number],
+  p1: [number, number, number],
+  p2: [number, number, number],
+  t: number
+): [number, number, number] {
+  const u = clamp01(t);
+  const inv = 1 - u;
+  const a = inv * inv;
+  const b = 2 * inv * u;
+  const c = u * u;
+  return [
+    a * p0[0] + b * p1[0] + c * p2[0],
+    a * p0[1] + b * p1[1] + c * p2[1],
+    a * p0[2] + b * p1[2] + c * p2[2],
+  ];
+}
+
+/**
+ * Deterministic damped gravity bounce from initialHeight -> 0.
+ * Uses restitution coefficient e in [0, 0.95].
+ */
+export function evaluateBounceY(
+  timeSec: number,
+  initialHeight = 2.0,
+  restitution = 0.65,
+  gravity = 9.81
+): number {
+  if (timeSec <= 0 || initialHeight <= 0) return 0;
+  const e = Math.max(0, Math.min(0.95, restitution));
+  const tFirstFall = Math.sqrt((2 * initialHeight) / gravity);
+  if (timeSec < tFirstFall) {
+    return Math.max(0, initialHeight - 0.5 * gravity * timeSec * timeSec);
+  }
+
+  let elapsed = timeSec - tFirstFall;
+  let vBounce = Math.sqrt(2 * gravity * initialHeight) * e;
+  for (let bounce = 0; bounce < 12; bounce++) {
+    const tFlight = (2 * vBounce) / gravity;
+    if (tFlight < 0.01) return 0;
+    if (elapsed <= tFlight) {
+      return Math.max(0, vBounce * elapsed - 0.5 * gravity * elapsed * elapsed);
+    }
+    elapsed -= tFlight;
+    vBounce *= e;
+  }
+  return 0;
+}
+
+export interface TwoBoneIKResult {
+  jointPos: [number, number, number];
+  endPos: [number, number, number];
+  angle1Rad: number;
+  angle2Rad: number;
+}
+
+/**
+ * Analytical 2-bone Inverse Kinematics solver (from suasana.json):
+ * cos(theta2) = (|T|^2 - L1^2 - L2^2) / (2 * L1 * L2).
+ */
+export function solveTwoBoneIK(
+  root: [number, number, number],
+  target: [number, number, number],
+  l1: number,
+  l2: number,
+  bendSign: 1 | -1 = 1
+): TwoBoneIKResult {
+  const dx = target[0] - root[0];
+  const dy = target[1] - root[1];
+  const dz = target[2] - root[2];
+  const planarDist = Math.hypot(dx, dz);
+  const rawDist = Math.hypot(planarDist, dy);
+  const maxReach = Math.max(0.001, l1 + l2 - 0.0001);
+  const minReach = Math.abs(l1 - l2) + 0.0001;
+  const d = Math.max(minReach, Math.min(maxReach, rawDist));
+
+  const cosTheta2 = Math.max(
+    -1,
+    Math.min(1, (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2))
+  );
+  const angle2Rad = bendSign * Math.acos(cosTheta2);
+  const baseAngle = Math.atan2(dy, planarDist);
+  const k1 = l1 + l2 * Math.cos(angle2Rad);
+  const k2 = l2 * Math.sin(angle2Rad);
+  const angle1Rad = baseAngle - Math.atan2(k2, k1);
+
+  const yaw = planarDist > 1e-6 ? Math.atan2(dz, dx) : 0;
+  const localJointR = l1 * Math.cos(angle1Rad);
+  const localJointY = l1 * Math.sin(angle1Rad);
+  const jointPos: [number, number, number] = [
+    root[0] + localJointR * Math.cos(yaw),
+    root[1] + localJointY,
+    root[2] + localJointR * Math.sin(yaw),
+  ];
+
+  const localEndR = localJointR + l2 * Math.cos(angle1Rad + angle2Rad);
+  const localEndY = localJointY + l2 * Math.sin(angle1Rad + angle2Rad);
+  const endPos: [number, number, number] = [
+    root[0] + localEndR * Math.cos(yaw),
+    root[1] + localEndY,
+    root[2] + localEndR * Math.sin(yaw),
+  ];
+
+  return { jointPos, endPos, angle1Rad, angle2Rad };
+}
